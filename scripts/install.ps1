@@ -127,7 +127,7 @@ Backup-IfExists $optIniPath
 $baseIni = if (Test-Path -LiteralPath $optIniPath) { Get-Content $optIniPath -Raw -Encoding UTF8 } else { Get-Content (Join-Path $repo 'config\OptiScaler.ini.example') -Raw -Encoding UTF8 }
 $sec = @{
     Upscalers = @{ Dx12Upscaler = 'ffx' }
-    FSR = @{ UpscalerIndex = '0'; Fsr4GpuSupport = '4'; Fsr4Model = '3'; Fsr4Preset = '0'; Fsr4EnableWatermark = 'true'; FsrNonLinearSRGB = 'true' }
+    FSR = @{ UpscalerIndex = '0'; Fsr4GpuSupport = '2'; Fsr4Model = '1'; Fsr4Preset = '0'; Fsr4EnableWatermark = 'true'; FsrNonLinearSRGB = 'true' }
     Plugins = @{ LoadReShade = 'false'; LoadAsiPlugins = 'true' }
     Menu = @{ OverlayMenu = 'true'; ShortcutKey = '45' }
     InitFlags = @{ DisplayResolution = 'false' }
