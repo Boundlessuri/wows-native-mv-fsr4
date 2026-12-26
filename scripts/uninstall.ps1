@@ -1,9 +1,8 @@
 param([string]$GameBin64 = '')
 $ErrorActionPreference = 'Stop'
-$repo = Split-Path $PSScriptRoot -Parent
 function Find-WoWsBin64 {
     param([string]$Explicit)
-    if ($Explicit) { if (Test-Path (Join-Path $Explicit 'WorldOfWarships64.exe')) { return (Resolve-Path $Explicit).Path }; throw "Invalid -GameBin64 path: $Explicit" }
+    if ($Explicit) { if (Test-Path -LiteralPath (Join-Path $Explicit 'WorldOfWarships64.exe')) { return (Resolve-Path $Explicit).Path }; throw "Invalid -GameBin64: $Explicit" }
     $steamPaths = @()
     $sp = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath
     if ($sp) { $steamPaths += $sp }
@@ -11,12 +10,16 @@ function Find-WoWsBin64 {
     if ($ip) { $steamPaths += $ip }
     $libs = @()
     foreach ($s in $steamPaths) {
-        if (Test-Path $s) { $libs += $s }
+        if (-not $s) { continue }
+        if (Test-Path -LiteralPath $s -ErrorAction SilentlyContinue) { $libs += $s }
         $vdf = Join-Path $s 'steamapps\libraryfolders.vdf'
-        if (Test-Path $vdf) {
+        if (Test-Path -LiteralPath $vdf -ErrorAction SilentlyContinue) {
             $content = Get-Content $vdf -Raw
             $m = [regex]::Matches($content, '"path"\s+"([^"]+)"')
-            foreach ($g in $m) { $val = $g.Groups[1].Value.Replace('\\', '\'); if ($val -match '^[A-Za-z]:\\') { $libs += $val } }
+            foreach ($g in $m) {
+                $val = $g.Groups[1].Value.Replace('\\', '\')
+                if ($val -match '^[A-Za-z]:\\') { $libs += $val }
+            }
         }
     }
     $cands = @()
@@ -24,12 +27,15 @@ function Find-WoWsBin64 {
         if (-not (Test-Path -LiteralPath $lib -ErrorAction SilentlyContinue)) { continue }
         $binRoot = $lib.TrimEnd('\') + '\steamapps\common\World of Warships\bin'
         if (Test-Path -LiteralPath $binRoot -ErrorAction SilentlyContinue) {
-            $dirs = Get-ChildItem $binRoot -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'bin64\WorldOfWarships64.exe') }
-            foreach ($d in $dirs) { $cands += (Join-Path $d.FullName 'bin64') }
+            $dirs = Get-ChildItem -LiteralPath $binRoot -Directory -ErrorAction SilentlyContinue
+            foreach ($d in $dirs) {
+                $b64 = Join-Path $d.FullName 'bin64'
+                if (Test-Path -LiteralPath (Join-Path $b64 'WorldOfWarships64.exe') -ErrorAction SilentlyContinue) { $cands += $b64 }
+            }
         }
     }
     $best = $cands | Sort-Object -Descending | Select-Object -First 1
-    if (-not $best) { throw 'World of Warships bin64 not auto-found. Pass -GameBin64 "<path>\bin\<ver>\bin64".' }
+    if (-not $best) { throw 'World of Warships bin64 not auto-found. Pass -GameBin64 explicitly.' }
     return (Resolve-Path $best).Path
 }
 
@@ -72,24 +78,20 @@ function Set-IniValues {
 }
 
 $bin = Find-WoWsBin64 -Explicit $GameBin64
-$lastFile = Join-Path $bin '_native_mv_last_backup.txt'
+$lastFile = Join-Path $bin '_taa_bridge_last_backup.txt'
 $dirs = @()
-if (Test-Path $lastFile) { $d = (Get-Content $lastFile -Raw).Trim(); if (Test-Path $d) { $dirs += $d } }
-$more = Get-ChildItem $bin -Directory -Filter '_native_mv_backup_*' | Sort-Object Name -Descending
+if (Test-Path -LiteralPath $lastFile) { $d = (Get-Content $lastFile -Raw).Trim(); if (Test-Path -LiteralPath $d) { $dirs += $d } }
+$more = Get-ChildItem -LiteralPath $bin -Directory -Filter '_taa_bridge_backup_*' -ErrorAction SilentlyContinue | Sort-Object Name -Descending
 foreach ($m in $more) { $dirs += $m.FullName }
 $restore = $dirs | Select-Object -Unique | Select-Object -First 1
-if ($restore -and (Test-Path $restore)) {
-    $items = Get-ChildItem $restore -Recurse -File
+if ($restore -and (Test-Path -LiteralPath $restore)) {
+    $items = Get-ChildItem -LiteralPath $restore -Recurse -File
     foreach ($it in $items) {
         $rel = $it.FullName.Substring($restore.Length).TrimStart('\')
         Copy-Item -LiteralPath $it.FullName -Destination (Join-Path $bin $rel) -Force
     }
-    Write-Host "Restored original files from $restore"
-} else {
-    Write-Host 'No backup folder found.'
+    Write-Host "Restored backed-up files from $restore"
 }
-foreach ($rel in @('aaa_native_mv.addon64', 'OptiScaler\plugins\AsiMvSource.asi')) {
-    $p = Join-Path $bin $rel
-    if (Test-Path $p) { Remove-Item -LiteralPath $p -Force }
-}
-Write-Host 'Uninstall complete.'
+$asi = Join-Path $bin 'OptiScaler\plugins\TaaFsrBridge.asi'
+if (Test-Path -LiteralPath $asi) { Remove-Item -LiteralPath $asi -Force }
+Write-Host 'Uninstall complete (TaaFsrBridge.asi removed; backed up OptiScaler.ini/dxgi.dll restored).' 

@@ -3,11 +3,8 @@ build/
 *.pdb
 *.exp
 *.lib
-*.ilk
 *.asi
-*.addon64
 *.dll
 *.log
 *.dmp
-_native_mv_backup_*/
-redist/
+_taa_bridge_backup_*/
