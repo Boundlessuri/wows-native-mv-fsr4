@@ -1,0 +1,13 @@
+build/
+*.obj
+*.pdb
+*.exp
+*.lib
+*.ilk
+*.asi
+*.addon64
+*.dll
+*.log
+*.dmp
+_native_mv_backup_*/
+redist/

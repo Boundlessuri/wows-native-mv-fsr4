@@ -1,0 +1,35 @@
+[Upscalers]
+Dx11Upscaler = ffx_12
+Dx12Upscaler = ffx
+
+[FSR]
+UpscalerIndex = 0
+Fsr4GpuSupport = 4
+Fsr4Model = 3
+Fsr4Preset = 0
+Fsr4EnableWatermark = true
+
+[Plugins]
+LoadReShade = true
+LoadAsiPlugins = true
+Path = auto
+
+[Inputs]
+EnableDlssInputs = true
+EnableXeSSInputs = false
+EnableFsr2Inputs = false
+EnableFsr3Inputs = false
+
+[Hooks]
+HookOriginalNvngxOnly = false
+
+[Menu]
+OverlayMenu = true
+ShortcutKey = 45
+
+[ProcessFilter]
+TargetProcessName = WorldOfWarships64.exe
+
+[Dx11withDx12]
+UseDelayedInit = false
+DontUseNTShared = true
