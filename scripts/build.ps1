@@ -35,7 +35,7 @@ $env:PATH = "$vcDir\bin\Hostx64\x64;$sdkRoot\bin\$sdkVer\x64;$env:PATH"
 
 Push-Location $BuildDir
 try {
-    & cl.exe /nologo /LD /EHsc /std:c++17 /O2 /MT /guard:cf (Join-Path $repo 'src\taa_bridge.cpp') (Join-Path $repo 'src\asi_main.cpp') /link /guard:cf /OUT:TaaFsrBridge.asi
+    & cl.exe /nologo /LD /EHsc /std:c++17 /O2 /MT /guard:cf (Join-Path $repo 'src\taa_bridge.cpp') /link /guard:cf /OUT:TaaFsrBridge.asi
     if ($LASTEXITCODE -ne 0) { throw 'TaaFsrBridge.asi build failed' }
 } finally { Pop-Location }
 Write-Host "Build OK: $BuildDir\TaaFsrBridge.asi"

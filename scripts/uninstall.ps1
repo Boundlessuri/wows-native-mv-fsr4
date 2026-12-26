@@ -92,6 +92,9 @@ if ($restore -and (Test-Path -LiteralPath $restore)) {
     }
     Write-Host "Restored backed-up files from $restore"
 }
+$lastRestoreCheck = $false
+if ($restore -and (Test-Path -LiteralPath (Join-Path $restore 'upscale_bridge.ini'))) { $lastRestoreCheck = $true }
+if (-not $lastRestoreCheck) { $ui = Join-Path $bin 'upscale_bridge.ini'; if (Test-Path -LiteralPath $ui) { Remove-Item -LiteralPath $ui -Force } }
 $asi = Join-Path $bin 'OptiScaler\plugins\TaaFsrBridge.asi'
 if (Test-Path -LiteralPath $asi) { Remove-Item -LiteralPath $asi -Force }
 Write-Host 'Uninstall complete (TaaFsrBridge.asi removed; backed up OptiScaler.ini/dxgi.dll restored).' 

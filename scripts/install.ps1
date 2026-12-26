@@ -119,6 +119,9 @@ $asiDst = Join-Path $pluginsDir 'TaaFsrBridge.asi'
 Backup-IfExists $asiDst
 Copy-Item -LiteralPath $asiSrc -Destination $asiDst -Force
 
+$upIniPath = Join-Path $bin 'upscale_bridge.ini'
+Backup-IfExists $upIniPath
+Copy-Item -LiteralPath (Join-Path $repo 'config\upscale_bridge.ini.example') -Destination $upIniPath -Force
 $optIniPath = Join-Path $bin 'OptiScaler.ini'
 Backup-IfExists $optIniPath
 $baseIni = if (Test-Path -LiteralPath $optIniPath) { Get-Content $optIniPath -Raw -Encoding UTF8 } else { Get-Content (Join-Path $repo 'config\OptiScaler.ini.example') -Raw -Encoding UTF8 }
@@ -127,7 +130,7 @@ $sec = @{
     FSR = @{ UpscalerIndex = '0'; Fsr4GpuSupport = '4'; Fsr4Model = '3'; Fsr4Preset = '0'; Fsr4EnableWatermark = 'true'; FsrNonLinearSRGB = 'true' }
     Plugins = @{ LoadReShade = 'false'; LoadAsiPlugins = 'true' }
     Menu = @{ OverlayMenu = 'true'; ShortcutKey = '45' }
-    InitFlags = @{ DisplayResolution = 'true' }
+    InitFlags = @{ DisplayResolution = 'false' }
     Sharpness = @{ OverrideSharpness = 'true'; Sharpness = '0.25' }
     ProcessFilter = @{ TargetProcessName = 'WorldOfWarships64.exe' }
 }

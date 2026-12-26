@@ -1,0 +1,11 @@
+[Upscale]
+LinkOptiPanel = 1
+RenderScaleEnabled = 0
+Percent = 75
+ColorSource = 0
+PerfQualityAA = 5
+FlagsAA = 72
+PerfQualityUp = 2
+FlagsUp = 74
+MVScaleMulX = 1.0
+MVScaleMulY = 1.0
