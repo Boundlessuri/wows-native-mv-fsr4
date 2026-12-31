@@ -1,29 +1,1858 @@
-[Upscalers]
+; -------------------------------------------------------
+; OptiScaler - 跨 GPU 游戏画质增强工具 - 配置文件 - Master 特殊构建 & XeSS/DLSS/DE MFG & DLSSNR & SM「不同版本请勿混用」
+; Juij 汉化 & 非线性列车 https://juij.fun/zh/optiscaler 
+
+[Upscalers]
+; --- 超分方案 ---
+
+; 为 Dx11 游戏选择超分方案
+; fsr22 (原生 DX11), fsr31 (原生 DX11), xess (原生 DX11, 仅限 Arc), xess_12 (dx11on12), fsr21_12 (dx11on12), fsr22_12 (dx11on12), ffx_12 (FSR 2.3; 3.1; 4.x), dlss (原生 DX11), dlss_12 (dx11on12，唯一可运行 DLSS 神经网络渲染的选项) - 默认参数 (auto) 为 fsr22
+; 或带 'ffx' 或 'dlss' 的自定义超分方案，经 dx11on12 运行
+Dx11Upscaler = auto
+
+; 为 Dx12 游戏选择超分方案
+; xess, fsr21, fsr22, ffx (FSR 2.3; 3.1; 4.x), dlss
+; 或自定义超分方案：custom 文件夹内的子文件夹名，或 ASI 插件注册的方案
+; 默认参数 (auto) 为 GPU 支持时使用 DLSS，或 使用 FSR4，否则使用 XeSS
 Dx12Upscaler = ffx
-
-[FSR]
+
+; 为 Vulkan 游戏选择超分方案
+; fsr21 (原生 VK), fsr22 (原生 VK), ffx (原生 FSR 2.3; 3.1), xess (原生 VK), fsr21_12 (VKon12), ffx_12 (FSR 2.3; 3.1; 4.x), dlss - 默认参数 (auto) 为 fsr22
+; 或带 'ffx_vk'、'ffx' (VKon12) 或 'dlss' 的自定义超分方案，使用第一个找到的
+VulkanUpscaler = auto
+
+; DLSSD 用于游戏的光追重建（DX12 与 Vulkan，仅限 DLSS 输入）
+; dlssd，或自定义方案（custom 下含 dlssd 文件夹的子文件夹，或 ASI 插件添加的方案）
+; 或普通超分方案：xess, fsr21, fsr22, ffx, dlss（需开启 RRAllowRegularUpscalers）——这些方案不做降噪，
+; 光追效果会保持噪点
+; GPU 可运行 DLSSD、存在可运行的自定义方案，或在此选定普通超分方案时，光追重建上报为可用
+; 默认参数 (auto) 为 GPU 可运行时使用 NVIDIA 的 DLSSD，否则使用第一个自定义方案
+RRUpscaler = auto
+
+; 允许为游戏的光追重建选用普通超分方案
+; 大多数情况下会导致画面出现噪点
+; true 或 false - 默认参数 (auto) 为 false，部分游戏可开 true
+RRAllowRegularUpscalers = auto
+
+; -------------------------------------------------------
+[FrameGen]
+; --- 帧生成 ---
+
+; 启用帧生成
+; true 或 false - 默认参数 (auto) 为 false
+; DLSSG 输入时 auto 跟随游戏的 DLSS FG 设置（开关与帧倍率）
+Enabled = auto
+
+; 选择帧生成输入
+; dlssg     - 可与任何帧生成输出一起使用，默认支持无 HUD，仅限于使用 Streamline 和 DLSSG 的游戏
+; nvngxfg    - 仅限于 FSR 3 FG，需要游戏中使用 DLSSG，默认支持无 HUD，使用 Streamline 交换链进行节奏控制
+; fsrfg     - 可与任何帧生成输出一起使用，默认支持无 HUD
+; upscaler  - 必须启用超分，可与任何帧生成输出一起使用，但某些输出可能不完善，为防止 UI 问题，可能需要 Hudfix
+; fsrfg30   - 可与任何帧生成输出一起使用，默认支持无 HUD
+; xefg      - 可与任何帧生成输出一起使用，默认支持无 HUD；非 xefg 输出时游戏的 XeLL 可走任意低延迟输出
+; nofg, dlssg, nvngxfg, fsrfg, upscaler, fsrfg30, xefg - 默认参数 (auto) 为 nofg
+FGInput = auto
+
+; 选择帧生成输出
+; fsrfg     - 需要 amd_fidelityfx_dx12.dll 或 amd_fidelityfx_loader_dx12.dll + amd_fidelityfx_framegeneration_dx12.dll
+; xefg      - 需要 libxess_fg.dll 和 libxell.dll
+; dlssg     - 需要在 「OptiScaler/streamline」 文件夹中包含 streamline DLL 以及 nvngx_dlssg.dll
+; flipmeter - DX12 配 AMD 显卡，需要驱动 flip metering 支持与一个帧生成 Nvngx 替代
+; nofg, fsrfg, xefg, dlssg, flipmeter - 默认参数 (auto) 为 nofg
+FGOutput = auto
+
+; 选择帧生成 Nvngx 的替代后端
+; Nvngx FG 是更低层的 DLSSG 实现，需要设置 FGInput = NvngxFG 或 FGOutput = DLSSG 配合使用才会生效
+; 例如在仅支持超分的游戏中使用 Nukems，FGInput = upscaler、FGOutput = dlssg、FGNvngxReplacement = Nukems
+; 在已支持 DLSSG 的游戏中使用 Arturs，FGInput = nvngxfg、FGOutput = auto、FGNvngxReplacement = Arturs
+; None      - 无
+; Nukems    - 需要 dlssg_to_fsr3_amd_is_better.dll，FSR 3 FG
+; Arturs    - 需要 dlss-enabler-headless.dll，FSR 3 MFG
+; FFX       - 需要 amd_fidelityfx_dx12.dll 或 amd_fidelityfx_loader_dx12.dll + amd_fidelityfx_framegeneration_dx12.dll，FSRFG 3 或 4
+; Combo     - 需要与 FFX 和 Arturs 相同的文件，使用 FFX 生成中间帧，使用 DLSS Enabler 生成其余帧。允许在 4x 和 6x 模式下组合 FSR 4 FG 和 DLSS Enabler。
+; 或带 'dlssg' 的自定义帧生成方案，作为 nvngx_dlssg 的替代（custom 文件夹或 ASI 插件注册）
+; None、Nukems、Arturs、FFX, Combo - 默认参数（自动）为 Nukems
+FGNvngxReplacement = auto
+
+; 帧时间源，将影响帧节奏控制
+; 0: 输入 (DLSSG/FSRFG/OptiFG) | 1: Present 调用之间的时间 | 2: 零值 (仅适用于 XeFG)
+; 默认参数 (auto) 为 0
+FTInput = auto
+
+; 启用帧生成调试视图
+; true 或 false - 默认参数 (auto) 为 false
+DebugView = auto
+
+; 在帧生成上绘制 UI，需要无 HUD 和 UI 纹理，主要用于 FSR FG
+; true 或 false - 默认参数 (auto) 为 false
+DrawUIOverFG = auto
+
+; 设置提供的 UI 纹理类型，与 DrawUIOverFG + FSR FG 配合使用时将改变 UI 外观
+; true 或 false - 默认参数 (auto) 为 true
+UIPremultipliedAlpha = auto
+
+; 控制有无 HUD，即使帧生成输入有提供
+; 以 Nvngx 作为帧生成输入（DLSSG via Nvngx）时，某些 [NvngxFG] DispatchFlags 组合可能需要开启
+; true 或 false - 默认参数 (auto) 为 false
+DisableHudless = auto
+
+; 控制 UI 纹理，即使帧生成输入有提供
+; true 或 false - 默认参数 (auto) 为 false
+DisableUI = auto
+
+; 忽略来自帧生成输入的重置信号
+; true 或 false - 默认参数 (auto) 为 false
+SkipReset = auto
+
+; 自定义帧生成矩形区域
+; 整数值 - 默认参数 (auto) 为 全屏
+RectLeft = auto
+RectTop = auto
+RectWidth = auto
+RectHeight = auto
+
+; 允许帧生成超前于游戏的帧数
+; 可能防止帧生成开关切换，但也可能引发其它问题
+; 1 to 3 - 默认参数 (auto) 为 1
+AllowedFrameAhead = auto
+
+; 始终标记深度缓冲区为当前有效
+; 将使用更多显存，超分需要此设置
+; true 或 false - 默认参数 (auto) 为 false
+DepthValidNow = auto
+
+; 始终标记运动矢量为当前有效
+; 将使用更多显存，超分需要此设置
+; true 或 false - 默认参数 (auto) 为 false
+VelocityValidNow = auto
+
+; 始终标记无 HUD 缓冲为当前有效
+; 将使用更多显存，超分需要此设置
+; true 或 false - 默认参数 (auto) 为 false
+HudlessValidNow = auto
+
+; 如果源标记了多个无 HUD，仅使用首个
+; true 或 false - 默认参数 (auto) 为 false
+OnlyAcceptFirstHudless = auto
+
+; 保留并阻止释放帧生成交换链
+; 可能防止释放交换链时发生崩溃
+; true 或 false - 默认参数 (auto) 为 true
+PreserveSwapChain = auto
+
+; 跳过对交换链的 ResizeBuffers 调用
+; 仅在新旧描述符相同时生效
+; 可防止 ResizeBuffers 调用后发生崩溃
+; true 或 false - 默认参数 (auto) 为 false
+SkipResizeBuffers = auto
+
+; 正常情况下，ResizeBuffers 调用后交换链缓冲区
+; 应处于 COMMON 状态，启用此选项后
+; OptiScaler 将在跳过 ResizeBuffers 调用时
+; 尝试手动设置交换链缓冲区状态
+; 可能引发崩溃，也可能修复崩溃
+; true 或 false - 默认参数 (auto) 为 false
+ModifyBufferState = auto
+
+; 正常情况下，ResizeBuffers 调用后交换链当前索引
+; 应为 0，启用此选项后
+; OptiScaler 将通过调用 Present 来设置交换链索引
+; 直至索引归零
+; 可能引发崩溃，也可能修复崩溃
+; true 或 false - 默认参数 (auto) 为 true
+ModifySCIndex = auto
+
+; 从界面元素中裁剪透明度以帮助插值
+; 仅适用于 FSR FG 输出和 NvngxFG
+; 0.0 - 1.0 - 默认参数 (auto) 为 0.0, 除非已知可修复某游戏
+HudCutoff = auto
+
+; -------------------------------------------------------
+[FSRFG]
+; --- FSR 帧生成 ---
+
+; 启用 FSR 3.1 帧生成 调试撕裂线
+; true 或 false - 默认参数 (auto) 为 false
+DebugTearLines = auto
+
+; 启用 FSR 3.1 帧生成 调试节奏线
+; true 或 false - 默认参数 (auto) 为 false
+DebugResetLines = auto
+
+; 启用 FSR 3.1 帧生成 调试插值重置线
+; true 或 false - 默认参数 (auto) 为 false
+DebugPacingLines = auto
+
+; 启用异步 FSR 3.1 帧生成
+; true 或 false - 默认参数 (auto) 为 false
+AllowAsync = auto
+
+; FG「帧生成」使用互斥锁显示
+; 禁用可能提高性能但降低稳定性
+; true 或 false - 默认参数 (auto) 为 true
+UseMutexForSwapchain = auto
+
+; 关闭 FSR ML FG 交换链请求的 AMD 硬件翻转计量
+; true 或 false - 默认参数 (auto) 为 false
+DisableFlipMetering = auto
+
+; 帧节奏调优
+; -------------------------------------------------------
+; 启用自定义帧节奏调优参数
+; true 或 false - 默认参数 (auto) 为 true
+FramePacingTuning = auto
+
+; FSR FG 使用的 FFX 帧生成与交换链
+; 带 'ffx_fg' (DX11/12) 或 'ffx_fg_vk' (Vulkan) 的自定义帧生成方案：custom 文件夹内的子文件夹名，
+; 或 ASI 插件注册的方案 - 默认参数 (auto) 为常规 FFX
+Provider = auto
+
+; 此信息来自：
+; https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/blob/54fbaafdc34716811751bea5032700e78f5a0f33/ffx-api/include/ffx_api/ffx_api_types.h#L197
+;
+; 默认调优方案
+; safetyMarginInMs==0.1ms，varianceFactor==0.1
+;
+; 调优方案 A
+; safetyMarginInMs==0.75ms，varianceFactor==0.1
+;
+; 调优方案 B
+; safetyMarginInMs==0.01ms，varianceFactor==0.3
+;
+; 如果游戏在启用帧生成时，从复杂场景过渡到简单场景后帧率异常偏低，
+; 可尝试设置「调优方案 B」以恢复帧率，代价是帧时间方差略有增加。
+;
+; OptiScaler 默认使用调优方案 B
+
+; 帧节奏调优
+; 设置安全裕度
+; float - 默认参数 (auto) 为 0.01
+FPTSafetyMarginInMs = auto
+
+; 帧节奏调优
+; 设置方差因子
+; 0.0 - 1.0 - 默认参数 (auto) 为 0.3
+FPTVarianceFactor = auto
+
+; 帧节奏调优
+; 允许节奏自旋锁休眠，可降低 CPU 占用率
+; 可能导致帧率提升缓慢
+; true 或 false - 默认参数 (auto) 为 false
+FPTHybridSpin = auto
+
+; 帧节奏调优
+; 启用 FPTHybridSpin 时的自旋时长，以计时器分辨率单位计量
+; 不建议低于 2，否则会导致频繁超调
+; uint - 默认参数 (auto) 为 2
+FPTHybridSpinTime = auto
+
+; 帧节奏调优
+; 允许使用 WaitForSingleObject 代替自旋等待围栏值
+; true 或 false - 默认参数 (auto) 为 false
+FPTWaitForSingleObjectOnFence = auto
+
+; 启用 FSR-FG 红石 水印
+; true 或 false - 默认参数 (auto) 为 false
+EnableWatermark = auto
+
+; -------------------------------------------------------
+[XeFG]
+; --- XeSS 帧生成 ---
+
+; 跳过 XeFG 初始化前的预检查
+; 可能导致画质下降或崩溃！
+; true 或 false - 默认参数 (auto) 为 false
+IgnoreInitChecks = auto
+
+; 设置插值帧数（多帧生成 MFG）
+; 1 = 2X | 2 = 3X | 3 = 4X | 4 = 5X | 5 = 6X
+; 默认参数 (auto) 为 1
+InterpolationCount = 3
+
+; 动态多帧生成：实时改动倍率以贴近 FramerateTargetDMFG，
+; InterpolationCount 决定可用的最高倍率（2X 时即开关帧生成）
+; true 或 false - 默认参数 (auto) 为 false
+DynamicMFG = auto
+
+; 动态多帧生成瞄准的呈现帧率（最低 10），不会超过 FramerateLimit
+; 默认参数 (auto) 为 0.0（即 FramerateLimit，无上限时取略低于刷新率的值：120 Hz 下为 116）
+FramerateTargetDMFG = auto
+
+; 帧率可能落在的位置（倍率只有整档）：
+; 0 = 不超过目标，1 = 围绕目标，2 = 不低于目标
+; 默认参数 (auto) 为 1
+RoundingDMFG = auto
+
+; 游戏自身帧率已足够接近目标时，允许动态多帧生成关闭帧生成
+; true 或 false - 默认参数 (auto) 为 true
+DynamicAllow1X = auto
+
+; 同时把帧率上限设为 FramerateTargetDMFG，并取能达到该目标的最低倍率
+; （RoundingDMFG 与 DynamicAllow1X 不生效）
+; true 或 false - 默认参数 (auto) 为 false
+TargetAsCapDMFG = auto
+
+; 解锁 XeSS 多帧生成（非 Intel 显卡显示 MFG 档位，最高 6X）
+; true 或 false - 默认参数 (auto) 为 true
+UnlockMFG = auto
+
+; 解锁后上报的最大插值帧数 N，菜单档位为 N+1：1 = 2X ... 5 = 6X
+; 1 等同关闭（不修改任何字节）
+; 默认参数 (auto) 为 5（即 6X）
+MaxInterpolatedFrames = auto
+
+; >2X 生成帧逐帧节奏
+; 不开时高倍率突发帧扎堆、体感抖动
+; true 或 false - 默认参数 (auto) 为 true
+ExtraPacing = auto
+
+; XeFG 深度反转标志
+; true 或 false - 默认参数 (auto) 为 true
+DepthInverted = auto
+
+; 禁用 HUD/UI 插值
+; 仅在提供无 HUD 缓冲时有效
+; true 或 false - 默认参数 (auto) 为 false
+UIComposition = auto
+
+; XeFG 抖动运动矢量标志
+; true 或 false - 默认参数 (auto) 为 false
+JitteredMV = auto
+
+; XeFG 高分辨率运动矢量标志
+; true 或 false - 默认参数 (auto) 为 false
+HighResMV = auto
+
+; 启用 XeFG 调试方格
+; true 或 false - 默认参数 (auto) 为 false
+DebugView = auto
+
+; 强制使用无边框窗口模式替代独占全屏模式
+; 在模式切换时可能导致稳定性问题
+; 或当独占全屏分辨率低于显示分辨率时可能导致图像质量问题
+; true 或 false - 默认参数 (auto) 为 false
+ForceBorderless = auto
+
+; -------------------------------------------------------
+[FlipMeter]
+; -------------------------------------------------------
+; 设置 Flip Meter 输出的插帧数（MFG），受帧生成 Nvngx 替代与驱动的支持上限约束：
+; 超过 1 需在 HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}
+; 下 GPU 键内写入 DWORD 值 Gmx_DriverFramePacingMaxGenFrames 并重启
+; 1 = 2X | 2 = 3X | 3 = 4X | 4 = 5X | 5 = 6X
+; 默认参数 (auto) 为 1
+InterpolationCount = auto
+
+
+
+; -------------------------------------------------------
+[DLSSG]
+; -------------------------------------------------------
+
+; 设置插值帧数倍率 (MFG)
+; 1 = 2X | 2 = 3X | 3 = 4X | 4 = 5X | 5 = 6X
+; 默认参数 (auto) 为 1
+InterpolationCount = auto
+
+; 默认参数 (auto) 为 true
+UseGamesReflexMarkers = auto
+
+; 用于覆盖游戏发送给 Streamline 的值，可能是 Nvngx FG，也可能是真实 DLSSG 时的 noFG
+; 默认参数 (auto) 为 不覆盖
+OverrideInterpolationCount = auto
+
+; 尝试在游戏原生 DLSSG 中强制启用动态 MFG，需要 NVIDIA Blackwell「RTX 50 系」或任意 AMD/Intel（Nvngx FG）
+; 需要 Streamline 2.11
+; 默认参数 (auto) 为 false
+OverrideForceDMFG = auto
+
+; 在 Opti 自有的 DLSSG 输出中强制启用动态 MFG，需要 NVIDIA Blackwell「RTX 50 系」或任意 AMD/Intel（Nvngx FG）
+; 需要 Streamline 2.11
+; 默认参数 (auto) 为 false
+ForceDMFG = auto
+
+; 设置动态多帧生成的帧率目标
+; 当此值非零时，将无法手动调整帧生成倍数
+; 需要启用 DMFG 动态多帧生成
+; 默认参数 (auto) 为 0.0 (显示器的刷新率)
+FramerateTargetDMFG = auto
+
+; -------------------------------------------------------
+[OptiFG]
+; --- OptiScaler 帧生成 ---
+
+; 禁用 HUD 修复资源跟踪
+; 当与处理 HUD 元素的 ML 帧生成器一起使用时，可减少 CPU 开销
+; true 或 false - 默认参数 (auto) 为 false
+DisableHUDFix = auto
+
+; 为 FSR3.1 帧生成启用 HUD 修复
+; 可能导致崩溃，与异步模式同用时尤为明显
+; true 或 false - 默认参数 (auto) 为 false
+HUDFix = auto
+
+; 延迟无 HUD 图像捕获
+; 数值过高时可能导致崩溃！
+; 整数值 above > 0 - 默认参数 (auto) 为 1
+HUDLimit = auto
+
+; 扩展无 HUD 格式检查以支持更多图像格式
+; 可能导致崩溃和性能下降
+; true 或 false - 默认参数 (auto) 为 false
+HUDFixExtended = auto
+
+; Vulkan，使用游戏在最后一轮计算通道中混合到画面的 UI 纹理
+; true 或 false - 默认参数 (auto) 为 true
+HUDFixUITexture = auto
+
+; Vulkan，从画面中移除该 UI 纹理以重建无 HUD 帧
+; FSR-FG 仅以此方式获取 UI，DLSSG 不使用该项，它直接获取 UI 纹理
+; true 或 false - 默认参数 (auto) 为 true
+HUDFixUIUnblend = auto
+
+; 不使用 CreateRenderTargetView 进行资源追踪
+; true 或 false - 默认参数 (auto) 为 false
+HudfixDisableRTV = auto
+
+; 不使用 CreateShaderResourceView 进行资源追踪
+; true 或 false - 默认参数 (auto) 为 false
+HudfixDisableSRV = auto
+
+; 不使用 CreateUnorderedAccessView 进行资源追踪
+; true 或 false - 默认参数 (auto) 为 false
+HudfixDisableUAV = auto
+
+; 不使用 OMSetRenderTargets 进行资源追踪
+; true 或 false - 默认参数 (auto) 为 false
+HudfixDisableOM = auto
+
+; 不使用 SetComputeRootDescriptorTable 进行资源追踪
+; true 或 false - 默认参数 (auto) 为 true
+HudfixDisableSCR = auto
+
+; 不使用 SetGraphicsRootDescriptorTable 进行资源追踪
+; true 或 false - 默认参数 (auto) 为 true
+HudfixDisableSGR = auto
+
+; 不使用 DrawInstanced 进行资源追踪
+; true 或 false - 默认参数 (auto) 为 false
+HudfixDisableDI = auto
+
+; 不使用 DrawIndexedInstanced 进行资源追踪
+; true 或 false - 默认参数 (auto) 为 false
+HudfixDisableDII = auto
+
+; 不使用 Dispatch 进行资源追踪
+; true 或 false - 默认参数 (auto) 为 false
+HudfixDisableDispatch = auto
+
+; 阻止将交换链缓冲区用作无 HUD 缓冲
+; 可能有助于修复叠加层问题，但也可能降低兼容性
+; true 或 false - 默认参数 (auto) 为 false
+HUDFixDontUseSwapchainBuffers = auto
+
+; 为无 HUD 缓冲按每轴放宽 5% 分辨率检查
+; 适用于某些使用黑边处理特定分辨率与屏幕比例的游戏（如《巫师 3》）
+; true 或 false - 默认参数 (auto) 为 false
+HUDFixRelaxedResolutionCheck = auto
+
+; 启用着色器执行前的资源捕获
+; 可提高无 HUD 捕获概率，但可能捕获不必要的资源
+; true 或 false - 默认参数 (auto) 为 false
+HUDFixImmediate = auto
+
+; 无 HUD 资源新式绑定追踪，设 false 回旧版 Hudfix 行为
+; true 或 false - 默认参数 (auto) 为 true
+HUDFixPersistentBindings = auto
+
+; 无论 HUD 修复设置如何，资源追踪始终保持启用
+; 可能影响性能，但禁用后可能导致稳定性问题
+; true 或 false - 默认参数 (auto) 为 false
+AlwaysTrackHeaps = auto
+
+; 使用分片锁代替单一互斥锁进行资源追踪
+; 可能提升多线程密集型游戏的性能
+; true 或 false - 默认参数 (auto) 为 false
+UseShards = auto
+
+; 阻止不常用资源用于无 HUD 缓冲
+; 以防止画面闪烁等问题
+; true 或 false - 默认参数 (auto) 为 false
+ResourceBlocking = auto
+
+; 创建深度缓冲区副本供 HUD 修复帧生成调用使用
+; 禁用后大概率出现偶发性画面损坏
+; true 或 false - 默认参数 (auto) 为 true
+MakeDepthCopy = auto
+
+; 根据 DepthScaleMax 值缩放深度缓冲区
+; 修复 DLSS-D 与虚幻引擎游戏的深度缓冲区错误
+; true 或 false - 默认参数 (auto) 为 false
+EnableDepthScale = auto
+
+; EnableDepthScale 的缩放系数
+; 深度值将除以该系数
+; float - 默认参数 (auto) 为 10000.0
+DepthScaleMax = auto
+
+; 创建运动矢量副本供 HUD 修复帧生成调用使用
+; 禁用后大概率出现偶发性画面损坏
+; true 或 false - 默认参数 (auto) 为 true
+MakeMVCopy = auto
+
+; 翻转深度与速度纹理
+; 可修复 OptiFG 在 Unity 游戏中的问题
+; true 或 false - 默认参数 (auto) 为 false
+ResourceFlip = auto
+
+; 根据插值区域翻转深度与速度纹理
+; 可修复 OptiFG 在 Unity 游戏中的问题
+; true 或 false - 默认参数 (auto) 为 false
+ResourceFlipOffset = auto
+
+; 翻转 Hudless 纹理，同样适用 ResourceFlipOffset
+; 游戏也可通过 Opti.Hudless.Flip NGX 参数请求翻转
+; true 或 false - 默认参数 (auto) 为 false
+HudlessFlip = auto
+
+; 始终捕获并与所选输出交换 FSR-FG 3.1 交换链
+; 这应修复当游戏创建但不使用 FSR-FG 交换链时
+; 的双重 Present 调用问题（如《寂静岭 f》）
+; true 或 false - 默认参数 (auto) 为 false
+AlwaysCaptureFSRFGSwapchain = auto
+
+; -------------------------------------------------------
+[Inputs]
+; --- 帧生成输入 ---
+
+; OptiScaler 将挂钩 nvngx.dll 并使用 DLSS 输入
+; true 或 false - 默认参数 (auto) 为 true
+EnableDlssInputs = auto
+
+; OptiScaler 将挂钩 libxess.dll 并使用 XeSS 输入
+; true 或 false - 默认参数 (auto) 为 true
+EnableXeSSInputs = auto
+
+; OptiScaler 将挂钩 FSR2 输入
+; true 或 false - 默认参数 (auto) 为 true
+EnableFsr2Inputs = auto
+
+; OptiScaler 将挂钩 FSR2 DX11 输入而非 DX12 输入
+; true 或 false - 默认参数 (auto) 为 false
+UseFsr2Dx11Inputs = auto
+
+; OptiScaler 将挂钩 FSR2 Vulkan 输入而非 DX11 和 DX12 输入
+; true 或 false - 默认参数 (auto) 为 false
+UseFsr2VulkanInputs = auto
+
+; OptiScaler 将使用 FSR2 输入
+; true 或 false - 默认参数 (auto) 为 true
+UseFsr2Inputs = auto
+
+; 尝试通过特征匹配查找 FSR2 函数
+; 可能导致游戏加载变慢
+; true 或 false - 默认参数 (auto) 为 false
+Fsr2Pattern = auto
+
+; OptiScaler 将挂钩 FSR3 输入
+; true 或 false - 默认参数 (auto) 为 true
+EnableFsr3Inputs = auto
+
+; OptiScaler 将使用 FSR3 输入
+; true 或 false - 默认参数 (auto) 为 true
+UseFsr3Inputs = auto
+
+; 尝试通过特征匹配查找 FSR3 函数
+; 可能导致游戏加载变慢
+; true 或 false - 默认参数 (auto) 为 false
+Fsr3Pattern = auto
+
+; OptiScaler 将挂钩 FidelityFX (amd_fidelityfx_dx12.dll) API 输入
+; true 或 false - 默认参数 (auto) 为 true
+EnableFfxInputs = auto
+
+; OptiScaler 将使用 FidelityFX API 输入
+; true 或 false - 默认参数 (auto) 为 true
+UseFfxInputs = auto
+
+; 启用游戏 FSR3.1 超分与 OptiScaler 所选超分方案之间的热切换
+; true 或 false - 默认参数 (auto) 为 false
+EnableHotSwapping = auto
+
+; -------------------------------------------------------
+[FSRFGInputs]
+; --- FSR 帧生成输入 ---
+
+; 不使用 ffxConfig 中设置的无 HUD 缓冲
+; true 或 false - 默认参数 (auto) 为 false
+SkipConfigForHudless = auto
+
+; 不使用 ffxDispatch 中设置的无 HUD 缓冲
+; true 或 false - 默认参数 (auto) 为 false
+SkipDispatchForHudless = auto
+
+; -------------------------------------------------------
+[Framerate]
+; --- 帧率限制 ---
+
+; 尽可能使用 Reflex 的帧率限制器
+; 包括 XeLL、AntiLag 2 等替代 Reflex 的技术
+; float - 默认参数 (auto) 为 0.0 (disabled)
+FramerateLimit = auto
+
+; -------------------------------------------------------
+[XeSS]
+; -------------------------------------------------------
+
+; 在 XeSS 初始化前预构建渲染管线
+; true 或 false - 默认参数 (auto) 为 true
+BuildPipelines = auto 
+
+; 在 XeSS 初始化前预创建堆对象
+; true 或 false - 默认参数 (auto) 为 true
+CreateHeaps = auto 
+
+; 选择 XeSS 神经网络模型
+; 目前似乎尚未生效
+; 0 = KPSS | 1 = Splat | 2 = Model 3 | 3 = Model 4 | 4 = Model 5 | 5 = Model 6
+; 默认参数 (auto) 为 0
+NetworkModel = auto
+
+; -------------------------------------------------------
+[FSR]
+; -------------------------------------------------------
+
+; 设置 FSR 和 FSR 帧生成的摄像机垂直视野角
+; 0.0 to 180.0 - 默认参数 (auto) 为 60.0
+VerticalFov = auto
+
+; 若垂直视野角未定义，将用于推算垂直视野角
+; 0.0 to 180.0 - 默认参数 (auto) 为 off
+HorizontalFov = auto
+
+; 设置 FSR 和 FSR 帧生成的摄像机近平面距离
+; 0.0 to max float value - 默认参数 (auto) 为 0.1
+CameraNear = auto
+
+; 设置 FSR 和 FSR 帧生成的摄像机远平面距离
+; 0.0 to max float value - 默认参数 (auto) 为 100000.0
+CameraFar = auto
+
+; 启用从 FSR2/3 或 FFX 输入中获取的
+; 摄像机参数（近平面、远平面、视野角）
+; true 或 false - 默认参数 (auto) 为 true
+UseFsrInputValues = auto
+
+; 启用 FSR3.X 超分的调试视图
+; true 或 false - 默认参数 (auto) 为 false
+DebugView = auto
+
+; 选择 FSR3.X/4 超分后端
+; 0 = FSR 4.0.2 | 1 = FSR 3.1.5 | 2 = FSR 2.3.4
+; 取决于 GPU - 默认参数 (auto) 为 0 - RDNA4 使用 FSR4，其余使用 FSR3
+; 自定义超分以其文件夹命名的段落中的 UpscalerIndex 为准
 UpscalerIndex = 0
+
+; 选择 FFX 帧生成后端
+; 0 = FSR 4.0.0 | 1 = FSR 3.1.6
+; 取决于 GPU - 默认参数 (auto) 为 0 - RDNA4 使用 FSR4，其余使用 FSR3
+FGIndex = auto
+
+; 设置 FSR3.1.1 及以上版本的速度因子
+; 值为 0.0 时可提升亮色像素的时域稳定性
+; 0.0 to 1.0 - 默认参数 (auto) 为 1.0
+VelocityFactor = auto
+
+; 设置 FSR3.1.4 及以上版本的响应性缩放系数
+; 主要用于开发测试，验证向响应遮罩写入更大值能否减少伪影
+; 0.0 to infinite - 默认参数 (auto) 为 1.0
+ReactiveScale = auto
+
+; 设置 FSR3.1.4 及以上版本的着色缩放系数
+; 提高此值可放大 FSR3.1 读取时的着色变化量，从而增强响应性
+; 0.0 to infinite - 默认参数 (auto) 为 1.0
+ShadingScale = auto
+
+; 设置 FSR3.1.4 及以上版本的每帧累积量
+; 对应发生遮挡分离或响应遮罩值 > 0.0 时，每帧在该像素坐标处累积的数量
+; 降低此值并将伪影对象（无运动矢量的物体）以接近 1.0 的值写入响应遮罩，可减少时域伪影
+; 降低此值也可能导致细小特征像素出现更多闪烁
+; 0.0 to 1.0 - 默认参数 (auto) 为 0.333
+AccAddPerFrame = auto
+
+; 设置 FSR3.1.4 及以上版本的最小遮挡分离累积量
+; 提高此值可减少摇摆细物体周围因频繁相互遮挡引起的白色像素时域闪烁
+; 数值过高可能增加伪影。足够小的负值表示：对于第 N 帧发生遮挡分离的像素
+; 从第 N+2 帧起开始累加 fAccumulationAddedPerFrame
+; -1.0 to 1.0 - 默认参数 (auto) 为 -0.333
+MinDisOccAcc = auto
+
+; 将原始 DLSS 响应遮罩用作透明度遮罩
+; true 或 false - 默认参数 (auto) 为 true
+UseReactiveMaskForTransparency = auto
+
+; 与 FSR 配合使用时对 DLSS 响应遮罩施加的偏移量
+; 数值越大，对新帧的偏向越强
+; 0.0 - 0.9 - 默认参数 (auto) 为 0.45
+DlssReactiveMaskBias = auto
+
+; 覆盖 Opti 检测到的 FSR 4 支持等级，可在不支持的 GPU 上强行启用，或限制为 INT8
+; 在不支持的 GPU 上强行启用 FP8 时注意驱动会有 FSR 3 回退机制
+; INT8-2 为 RDNA2 模型，INT8 Lite 是面向 APU 的更小模型
+; 0 = 不覆盖 | 1 = FP8 | 2 = INT8 | 3 = INT8-2 | 4 = INT8 Lite
+; 0 至 4 - 默认参数 (auto) 为 0
 Fsr4GpuSupport = 2
-Fsr4Model = 1
+
+; 选择使用内部的 FSR4 预设
+; 0 = 原生抗锯齿，1 = 极致/高质量，2 = 均衡，3 = 性能，4 = DRS，5 = 极致性能
+; 0 到 5 - 默认参数 (auto) 为游戏默认值
 Fsr4Preset = 0
-Fsr4EnableWatermark = true
+
+; 选择使用的 FSR 4 模型，游戏运行中可在菜单里切换
+; 仅 FSR 4.1.1 及以上支持，FP8 需要 RDNA 4，或 Linux 下借助 WMMA 变通方案的 RDNA 3
+; 当 Fsr4GpuSupport 把 GPU 限制为 INT8 时不可用
+; INT8 RDNA2 与 INT8 Lite 只在 Vulkan 驱动 FSR（amdvkffx64）里提供
+; INT8 Lite 只用到标准着色器特性，任何 GPU 都能跑
+; 0 = FP8 | 1 = INT8 | 2 = INT8 RDNA2 | 3 = INT8 Lite
+; 0 至 3 - 默认参数 (auto) 为 GPU 支持的最优项
+Fsr4Model = 1
+
+; 启用 FSR4 水印
+; true 或 false - 默认参数 (auto) 为 false
+Fsr4EnableWatermark = false
+
+; 阻止 OptiScaler 加载 amdxc64.dll
+; true 或 false - 默认参数 (auto) 为 false
+Fsr4DoNotLoadAmdxc64 = auto
+
+; 指示输入颜色资源使用非线性色彩空间
+; 可能提升 FSR4 画质
+; true 或 false - 默认参数 (auto) 为 false
+FsrNonLinearColorSpace = auto
+
+; 指示输入颜色资源包含感知 sRGB 色彩
+; 可能提升 FSR4 画质
+; true 或 false - 默认参数 (auto) 为 false
 FsrNonLinearSRGB = true
-
-[Plugins]
-LoadReShade = false
-LoadAsiPlugins = true
-Path = auto
-
-[Menu]
+
+; 指示输入颜色资源包含感知 PQ 色彩
+; 可能提升 FSR4 画质
+; true 或 false - 默认参数 (auto) 为 false
+FsrNonLinearPQ = auto
+
+; 升级 DirectX 12 Agility SDK
+; 可在 Windows 10 上的部分游戏（如《赛博朋克 2077》）中启用 FSR4
+; 必须将 D3D12_OptiScaler 文件夹复制到 OptiScaler 文件夹！
+; true 或 false - 默认参数 (auto) 为 false
+FsrAgilitySDKUpgrade = auto
+
+; -------------------------------------------------------
+[DLSS]
+; -------------------------------------------------------
+
+; 启用对原生 NVNGX 的调用
+; true 或 false - 默认参数 (auto) 为 true
+Enabled = auto
+
+; 设置为 true 以启用自定义渲染预设覆盖
+; true 或 false - 默认参数 (auto) 为 false
+RenderPresetOverride = auto
+
+; 各画质模式的渲染预设
+; 取决于 DLSS 版本，最新顺序为
+; 0 = 默认 | 1 = A | 2 = B | 3 = C | 4 = D | 5 = E | 6 = F | 7 = G
+; 8 = H | 9 = I | 10 = J | 11 = K | 12 = L | 13 = M | 14 = N | 15 = O
+; 默认参数 (auto) 为 0
+RenderPresetForAll = auto
+RenderPresetDLAA = auto
+RenderPresetUltraQuality = auto
+RenderPresetQuality = auto
+RenderPresetBalanced = auto
+RenderPresetPerformance = auto
+RenderPresetUltraPerformance = auto
+
+; 对 NGX 使用通用应用 ID，修复部分游戏 OptiScaler 预设覆盖无效的问题
+; true 或 false - 默认参数 (auto) 为 false
+UseGenericAppIdWithDlss = auto
+
+; -------------------------------------------------------
+[DLSSD]
+; -------------------------------------------------------
+
+; 设置为 true 以启用自定义渲染预设覆盖
+; true 或 false - 默认参数 (auto) 为 false
+RenderPresetOverride = auto
+
+; 各画质模式的渲染预设
+; 取决于 DLSSD 版本，最新顺序为
+; 0 = 默认 | 1 = A | 2 = B | 3 = C | 4 = D | 5 = E
+; 默认参数 (auto) 为 0
+RenderPresetForAll = auto
+RenderPresetDLAA = auto
+RenderPresetUltraQuality = auto
+RenderPresetQuality = auto
+RenderPresetBalanced = auto
+RenderPresetPerformance = auto
+RenderPresetUltraPerformance = auto
+
+; -------------------------------------------------------
+[NvngxFG]
+; -------------------------------------------------------
+; 修复部分游戏（主要为非虚幻引擎游戏）在 AMD GPU 的 Windows 系统下出现的画面异常
+; 可能导致卡顿，建议仅在必要时根据说明启用
+; true 或 false - 默认参数 (auto) 为 false
+MakeDepthCopy = auto
+
+; 可接受任意标志位组合，例如 0x14100000
+; 参考链接 https://github.com/artur-graniszewski/dlss-enabler-main/blob/a92464d468eb0d91ae17befa66c6bf6229f20b9f/Utils/DlssgProxy.cpp#L1033
+; 任意标志位组合 - 默认参数 (auto) 为 0x10000000 (IGNORE_UI_TEXTURE)
+DispatchFlags = auto
+
+; 控制设置到 DLSSG.ShowDebug 的值
+; 似乎仅显示插值帧
+; true 或 false - 默认参数 (auto) 为 false
+ShowDebug = auto
+
+; -------------------------------------------------------
+[Libraries]
+; ---动态链接库---
+; 本节中的相对路径以 OptiScaler 所在文件夹为基准
+; OptiScaler 检查以下 dll 文件的主文件夹
+; 默认为 .\OptiScaler，若不存在则为 OptiScaler 所在文件夹
+OptiDllPath = auto
+
+; 以下选项用于覆盖每个 dll 的路径
+; -----------------------------------------
+
+; nvngx.dll 或 _nvngx.dll
+NvngxPath = auto
+
+; nvngx_dlss.dll 或其所在文件夹
+NvngxDlssPath = auto
+
+; nvapi64.dll 或 fakenvapi.dll
+NvapiPath = auto
+                     
+; amd_fidelityfx_dx12.dll 或 amd_fidelityfx_loader_dx12.dll
+FfxDx12Path = auto
+
+; amd_fidelityfx_upscaler_dx12.dll
+FfxDx12SRPath = auto
+
+; amd_fidelityfx_framegeneration_dx12.dll
+FfxDx12FGPath = auto
+
+; amd_fidelityfx_denoiser_dx12.dll
+FfxDx12RRPath = auto
+
+; amd_fidelityfx_radiancecache_dx12.dll
+FfxDx12RCPath = auto
+
+; amd_fidelityfx_vk.dll 或 amd_fidelityfx_loader_vk.dll
+FfxVkPath = auto
+
+; amd_fidelityfx_upscaler_vk.dll
+FfxVkSRPath = auto
+
+; amd_fidelityfx_framegeneration_vk.dll
+FfxVkFGPath = auto
+
+; libxess.dll
+XeSSPath = auto
+
+; libxess_fg.dll
+XeFGPath = auto
+
+; libxell.dll
+XeLLPath = auto
+
+; libxess_dx11.dll
+XeSSDx11Path = auto
+
+; 此路径将在初始化期间添加到 Nvngx 的路径中
+NvngxFeaturePath = auto
+
+; -------------------------------------------------------
+[Menu]
+; --- 菜单面板 ---
+
+; 启用新的 Overlay ImGui 菜单
+; 若无此选项，OptiScaler 将禁用所有帧生成功能
+; 默认参数 (auto) 为 true
 OverlayMenu = true
+
+; 游戏内 ImGui 菜单缩放比例
+; 0.5 到 2.0 - 默认参数 (auto) 为 1.0，分辨率低于 900p 时自动缩小
+Scale = 1.3
+
+; 菜单面板快捷键
+; 所有键码值可以查看微软文档说明
+; 包含描述与键值
+; https://learn.microsoft.com/zh-cn/windows/win32/inputdev/virtual-key-codes
+; 整数值 - 默认参数 (auto) 为 0x2D，对应 VK_INSERT/Insert 键，0x24 对应 VK_HOME/Home 键
+; 如果想使用例如 VK_BACK/Backspace 键，则将 0x08 - 设置为 ShortcutKey=0x08
+; -1 -> 无快捷键
 ShortcutKey = 45
-
-[InitFlags]
-DisplayResolution = true
-
-[Sharpness]
+
+; 将缩放比例范围扩展至 0.1 - 6.0
+; true 或 false - 默认参数 (auto) 为 false
+ExtendedLimits = auto
+
+; 为菜单启用高质量字体
+; 可能消耗更多显存
+; 若在 Vulkan 下出现黑色遮罩或菜单相关崩溃，请尝试禁用
+; true 或 false - 默认参数 (auto) 为 true
+UseHQFont = true
+
+; 控制字体大小而不影响其它样式元素
+; 主要用于通过 TTFFontPath 使用自定义字体时
+; float - 默认参数 (auto) 为 14.0
+FontSize = auto
+
+; 高质量字体的文件路径，需启用 UseHQFont = true
+; 建议使用等宽字体
+; 示例路径：C:\\Windows\\Fonts\\simsun.ttc
+; 默认参数 (auto) 为 OptiScaler 内置的 Hack-Regular 字体
+TTFFontPath = C:\\Windows\\Fonts\\simsun.ttc
+
+; 启用帧率叠加层显示
+; true 或 false - 默认参数 (auto) 为 false
+ShowFps = true
+
+; 游戏内帧率叠加层缩放比例，设置后独立于菜单缩放比例
+; 0.5 到 3.0 - 默认参数 (auto) 与菜单缩放比例保持一致
+FpsScale = auto
+
+; 帧率叠加层位置
+; 0 = 左上角 | 1 = 右上角 | 2 = 左下角 | 3 = 右下角
+; 4 = 顶部居中 | 5 = 底部居中 | 6 = 自定义（FpsOverlayPosX/Y）
+; 0 to 6 - 默认参数 (auto) 为 0
+FpsOverlayPos = auto
+
+; FpsOverlayPos 为 6（自定义）时的叠加层位置，0.0 为屏幕左侧/顶部，1.0 为右侧/底部
+; 0.0 to 1.0 - 默认参数 (auto) 为 0.0
+FpsOverlayPosX = auto
+FpsOverlayPosY = auto
+
+; 帧率叠加层类型
+; 自定义之前的每种类型都是一组行预设，自定义类型按 FpsOverlayRows 配置显示
+; 0 = 仅帧率 | 1 = 简洁 | 2 = 详细 | 3 = 详细+图表 | 4 = 全部 | 5 = 全部+图表 | 6 = 低延迟计时数据
+; 7 = 自定义
+; 0 to 7 - 默认参数 (auto) 为 5
+FpsOverlayType = 1
+
+; 游戏内 ImGui 菜单高度（应用菜单缩放前）
+; 可拖动菜单右下角调整
+; 300.0 或更大 - 默认参数 (auto) 为 700.0
+Height = auto
+
+; 帧率叠加层快捷键
+; https://learn.microsoft.com/en-us/windows/win32/inputdev/virtual-key-codes
+; 整数值 - 默认参数 (auto) 为 0x21 -> VK_PRIOR/Page up 键
+; -1 -> 无快捷键
+FpsShortcutKey = auto
+
+; 帧率叠加层类型切换快捷键
+; https://learn.microsoft.com/en-us/windows/win32/inputdev/virtual-key-codes
+; 整数值 - 默认参数 (auto) 为 0x22 -> VK_NEXT/Page down 键 
+; -1 -> 无快捷键
+FpsCycleShortcutKey = auto
+
+; 启用帧率叠加层水平布局
+; true 或 false - 默认参数 (auto) 为 false
+FpsOverlayHorizontal = auto
+
+; 在帧率叠加层（简洁 至 低延迟计时数据 类型）中显示当前上采样比例（以及渲染 -> 输出分辨率）
+; 自定义类型单独含上采样比例行，实时更新，动态分辨率变化也能看到
+; true 或 false - 默认参数 (auto) 为 false
+FpsOverlayShowRatio = auto
+
+; 帧率叠加层使用简短标签（UPS、FT、UT...），让叠加层更窄
+; true 或 false - 默认参数 (auto) 为 false
+FpsOverlayCompactLabels = auto
+
+; 仅显示当前数值，帧率、帧时间与上采样耗时旁不再附平均值
+; true 或 false - 默认参数 (auto) 为 false
+FpsOverlayHideAverages = auto
+
+; 自定义帧率叠加层类型的行及其顺序，逗号分隔，以 - 开头的行将被隐藏：
+; fps, upscale, frametime, frametimegraph, upscaler, upscalergraph, lowlatency
+; 未列出的行将被隐藏。默认参数 (auto) 为 全部+图表 类型的行
+FpsOverlayRows = auto
+
+; 自定义帧率叠加层类型的帧率行在帧率之外显示的内容
+; 0 = 仅帧率 | 1 = 帧时间 | 2 = 平均帧率 - 默认参数 (auto) 为 2
+; 选 1 和 2 时同时显示 API、帧生成与上采样器信息
+FpsOverlayFpsRow = auto
+
+; 帧率叠加层各行之间的间距（像素，应用 FpsScale 缩放前）
+; 0.0 to 32.0 - 默认参数 (auto) 为条目间距的两倍
+FpsOverlayRowSpacing = auto
+
+; 帧率叠加层的帧率、帧时间与上采样器耗时的刷新间隔（毫秒），间隔内取平均便于阅读
+; 0 表示每帧刷新
+; 0.0 to 1000.0 - 默认参数 (auto) 为 0.0
+FpsOverlayUpdateInterval = auto
+
+; 帧率叠加层背景透明度
+; 0.0 to 1.0 - 默认参数 (auto) 为 0.45
+FpsOverlayAlpha = auto
+
+; 帧率叠加层图表高度倍率
+; 0.5 to 3.0 - 默认参数 (auto) 为 1.0
+FpsOverlayGraphHeight = auto
+
+; 帧率叠加层字体，C:\Windows\Fonts 中的字体文件名（如 segoeui.ttf）或完整路径
+; 默认参数 (auto) 为菜单字体
+FpsOverlayFont = auto
+
+; 帧率叠加层字体大小（像素，应用 FpsScale 缩放前）
+; 8.0 to 48.0 - 默认参数 (auto) 为菜单字体大小
+FpsOverlayFontSize = auto
+
+; 帧率叠加层字符间的额外水平间距（像素）
+; -2.0 to 8.0 - 默认参数 (auto) 为 0.0
+FpsOverlayLetterSpacing = auto
+
+; 帧率叠加层标签（如 FPS:）与数值（数字）的大小，为字体大小的倍数
+; 0.5 to 2.0 - 默认参数 (auto) 为 1.0
+FpsOverlayLabelScale = auto
+FpsOverlayValueScale = auto
+
+; 帧率叠加层颜色，格式 0xRRGGBB，OverlaysUseTheme 为 false 时生效
+; 默认参数 (auto) 为 标签 0xeaeaea、数值 0xffffff、图表 0x00ff00、背景 0x000000
+FpsOverlayLabelColor = auto
+FpsOverlayValueColor = auto
+FpsOverlayGraphColor = auto
+FpsOverlayBGColor = auto
+
+; 帧率叠加层文字阴影
+; 0 = 关闭 | 1 = 阴影 | 2 = 描边 - 默认参数 (auto) 为 1
+FpsOverlayShadow = auto
+
+; 帧率叠加层文字阴影浓度与描边粗细
+; 0.0 to 1.0 - 默认参数 (auto) 为 0.4
+FpsOverlayShadowStrength = auto
+
+; 帧率叠加层文字阴影或描边颜色，格式 0xRRGGBB
+; 默认参数 (auto) 为 0x000000
+FpsOverlayShadowColor = auto
+
+; 帧率叠加层圆角半径（像素），0 为直角
+; 0.0 to 16.0 - 默认参数 (auto) 为 2.0
+FpsOverlayRounding = auto
+
+; 帧生成开/关快捷键
+; https://learn.microsoft.com/en-us/windows/win32/inputdev/virtual-key-codes
+; 整数值 - 默认参数 (auto) 为 0x23 -> VK_END/End 键
+; -1 -> 无快捷键
+FGShortcutKey = auto
+
+; 菜单面板圆角半径（像素），0 为直角
+; 0.0 to 16.0 - 默认参数 (auto) 为 2.0
+Rounding = auto
+
+; 叠加层使用主题色
+; true 或 false - 默认参数 (auto) 为 false
+OverlaysUseTheme = auto
+
+; 菜单面板启用浅色主题
+; true 或 false - 默认参数 (auto) 为 false
+LightTheme = auto
+
+; 菜单面板的主题色
+; 菜单面板主题色的 R/G/B 浮点颜色值
+; 0.0 to 1.0 - 默认参数 (auto) 为 R: 0.0, G: 0.4, B: 0.77 (蓝色)
+AccentColorR = auto
+AccentColorG = auto
+AccentColorB = auto
+
+; 菜单面板背景色
+; 菜单面板背景色的 R/G/B 浮点颜色值
+; 0.0 至 1.0 - 默认参数 (auto) 为 R: 0.0, G: 0.0, B: 0.0 (黑色)
+BGColorR = auto
+BGColorG = auto
+BGColorB = auto
+
+; 菜单背景模糊（背景透明时可见游戏画面模糊）
+; 仅叠加层菜单支持（DirectX 11、DirectX 12 与 Vulkan）
+; true 或 false - 默认参数 (auto) 为 true
+Blur = auto
+
+; 菜单背景模糊强度
+; 0.0 至 4.0 - 默认参数 (auto) 为 1.0
+BlurStrength = 0.66
+
+; 菜单面板背景透明度
+; 0 表示完全透明，1 表示完全不透明
+; 0.0 至 1.0 - 默认参数 (auto) 为 0.99
+BGColorA = 0.66
+
+; 自定义选项卡页
+CustomTabEnabled = false
+
+
+; -------------------------------------------------------
+[Spoofing]
+; --- 显卡伪装 ---
+
+; 伪装 显卡制造商 ID
+; 0x10de = Nvidia | 0x8086 = Intel | 0x1002 = AMD
+; 整数值 - 默认参数 (auto) 为 0x10de 
+SpoofedVendorId = auto
+
+; 伪装 显卡设备 ID
+; 0x2684 = 4090 | 0xE20B = B580 | 0x7550 9070 XT
+; 整数值 - 默认参数 (auto) 为 0x2684 (4090)
+SpoofedDeviceId = auto
+
+; 原始 显卡制造商 ID
+; 整数值 - 默认参数 (auto) 为 all 
+TargetVendorId = auto
+
+; 原始 显卡设备 ID
+; 默认参数 (auto) 为 all 
+TargetDeviceId = auto
+
+; 伪装 显卡名称
+; NVIDIA GeForce RTX 4090 | Intel(R) Arc(TM) B580 Graphics | AMD Radeon RX 9070 XT
+; 默认参数 (auto) 为 NVIDIA GeForce RTX 4090
+SpoofedGPUName = auto
+
+; 以 Streamline 启用显卡伪装，即使游戏的 DXGI 伪装被禁用
+; 通常允许使用 Fakenvapi 而无需伪装整个游戏，有时可启用 DLSS/DLSSG
+; true 或 false - 默认参数 (auto) 为 true
+StreamlineSpoofing = auto
+
+; 为 DXGI 启用 NVIDIA 显卡伪装（可修改上方参数以伪装其它制造商）
+; true 或 false - 默认参数 (auto) 为 true - AMD/Intel, false - Nvidia
+Dxgi = auto
+
+;  启用 DxgiFactory 封装而非钩子
+; 可能导致问题或帮助 NVIDIA 显卡使用其它模组
+; true 或 false - 默认参数 (auto) 为 false
+DxgiFactoryWrapping = auto
+
+; 当调用方法在列表中时跳过 DXGI 显卡伪装（例如： slInit|slGetPluginFunction|nvapi_QueryInterface)
+; 注意：这将禁用后续调用的伪装，且在Linux上无效
+; 方法名称用竖线"|"分隔 - 默认参数 (auto) 为 disabled「禁用」
+DxgiBlacklist = auto
+
+; 为 DXGI 伪装显存容量
+; 伪装容量 GBs - 默认参数 (auto) 为 disabled「禁用」
+DxgiVRAM = auto
+
+; 为 Vulkan 启用 NVIDIA 显卡伪装（可修改上方以伪装其它制造商）
+; true 或 false - 默认参数 (auto) 为 false
+Vulkan = auto
+
+; 为 Vulkan 启用 NVIDIA 扩展伪装
+; true 或 false - 默认参数 (auto) 为 false
+VulkanExtensionSpoofing = auto
+
+; 为 Vulkan 伪装显存容量
+; 伪装容量 GBs - 默认参数 (auto) 为 disabled「禁用」
+VulkanVRAM = auto
+
+; 启用硬件加速 GPU 调度伪装
+; Nukems 模组需要，也让 RTX40xx 系列显卡无需 启用 HAGS 即可使用 DLSSG
+; true 或 false - 默认参数 (auto) 为 false，除非启用 DLSSG 模组
+SpoofHAGS = auto
+
+; 启用请求的 D3D 功能级别覆盖
+; true 或 false - 默认参数 (auto) 为 false
+D3DFeatureLevel = auto
+
+; 防止在启用伪装时，
+; 使用 Intel 显卡的 UE 游戏出现 DirectX12 不支持错误
+; true 或 false - 默认参数 (auto) 为 false
+UEIntelAtomics = auto
+
+; 在注册表级别伪装显卡制造商 ID、显卡设备 ID 和 驱动程序版本
+; true 或 false - 默认参数 (auto) 为 false
+Registry = auto
+
+; 注册表伪装驱动程序版本号
+; 字符串值 - 默认参数 (auto) 为 32.0.15.9155 (对于 Nvidia)
+RegistryDriver = auto
+
+; 在 User32 层伪装 显卡制造商 ID 和 显卡设备 ID
+; true 或 false - 默认参数 (auto) 为 false
+User32 = auto
+
+; -------------------------------------------------------
+[Plugins]
+; --- 插件 ---
+
+; 搜索同名插件的路径 (dxgi.dll, winmm.dll, 等)
+; 默认路径为 plugins ，在 OptiScaler.dll 同路径 ".\OptiScaler\plugins\"
+Path = auto
+
+; 允许 OptiScaler 加载插件文件夹中的 *.asi 文件
+; true 或 false - 默认参数 (auto) 为 false
+LoadAsiPlugins = true
+
+; 延迟加载 plugins 文件夹中后期注入的 *.asi 文件
+; 要延迟加载 ASI 插件，请在其文件名扩展名之前添加 -loadlate，例如 "myplugin-loadlate.asi"
+; 整数值（秒）- 默认参数 (auto) is 30
+LateAsiPluginsDelay = auto
+
+; 从游戏的 exe 文件夹加载 SpecialK64.dll
+; 请在 SpecialK64.dll 同目录创建一个空的 SpecialK.dxgi 文件
+; 以设置 SpecialK 的工作模式，否则不会被激活
+; 由于稳定性问题，当 OptiFG、通过 SL 的 DLSSG 或 FSR-FG 输入启用时，将不会加载
+; true 或 false - 默认参数 (auto) 为 false
+LoadSpecialK = auto
+
+; 从游戏的 exe 文件夹加载 Reshade64.dll，d3d12-ReShade64.dll 亦可（ReShade 按名含 d3d12 即认）
+; 将 ReShade DLL 重命名为 ReShade64.dll，放在 OptiScaler 同目录并设为 true
+; true 或 false - 默认参数 (auto) 为 false
+LoadReshade = false
+
+; 为所有检测到的 RDNA 2 GPU 加载自定义 amdxc64.dll
+; OptiScaler 从 OptiDllPath 加载，例如 ".\OptiScaler\amdxc64.dll"
+; true 或 false - 默认参数 (auto) 为 false
+LoadCustomAmdxc64OnRdna2 = auto
+
+; -------------------------------------------------------
+LoadReShade = false
+[fakenvapi]
+; --- Nvapi 伪装调用 ---
+
+; 当 nvapi64.dll 缺失时使用 fakenvapi
+; fakenvapi 替代 nvapi 调用，以实现 AntiLag 2 或 XeLL 等功能来替代 Reflex
+; 有时也需此功能才能使 DLSS/DLSSG 显示出来
+; true 或 false - 默认参数 (auto) 为 true
+UseFakenvapi = auto
+
+; 允许 XeLL 在非 Intel 显卡上无帧生成功能下工作，需要更新的 libxell + libxess_fg
+; 会禁用帧生成选项
+; true 或 false - 默认参数 (auto) 为 false
+ForceXeLL = auto
+
+; 即使有更好的选项可用，也尝试使用 LatencyFlex
+; 使用 XeFG 时不生效
+; true 或 false - 默认参数 (auto) 为 false
+ForceLatencyFlex = auto
+
+; 控制 LatencyFlex 的工作方式
+; 0 = 保守模式
+; 1 = 激进模式，可降低延迟，但某些情况下帧数降低幅度会超出预期
+; 2 = 使用 Reflex 帧 ID，部分游戏不兼容（例如赛博朋克 2077），将回退到激进模式
+; 默认参数 (auto) 为 0
+LatencyFlexMode = auto
+
+; 低延迟输入，OptiScaler 转译的游戏侧低延迟
+; 2 - AntiLag 2，3 - Reflex，4 - XeLL，5 - UE 低延迟
+; 游戏自身 XeFG（XeFG 输入配 XeFG 输出）保持游戏的 XeLL，仅帧上限走 OptiScaler
+; 默认参数 (auto) 取游戏发送的最佳项：Reflex、游戏内启用的 XeLL、AntiLag 2、UE 低延迟、
+; 未启用的 XeLL（游戏内启用时 XeFG 输入优先用 XeLL，游戏 FSR-FG 经其上报帧时 AntiLag 2 优先）
+LowLatencyInput = auto
+
+; 低延迟输出，转译目标
+; 2 - LatencyFlex，3 - AntiLag 2，4 - XeLL，6 - Reflex（Nvidia），7 - 帧率限制器（仅限制帧率）
+; OptiScaler 的 XeFG 恒用 XeLL，游戏自身 XeFG 用其自己的 XeLL
+; 默认参数 (auto) 为当前配置最佳项
+LowLatencyOutput = auto
+
+
+; 强制 Reflex 状态，适用于那些仅在使用 DLSSG 时才启用 Reflex 但无独立开关的游戏
+; 0 - 跟随游戏内设置, 1 - 强制禁用, 2 - 强制启用
+; 默认参数 (auto) 为 0
+ForceReflex = auto
+
+; -------------------------------------------------------
+[NvApi]
+; -------------------------------------------------------
+; 禁用翻转计量
+; 修复使用 NukemFG 时 Nvidia 帧时间计量功能导致帧时间图表异常增厚的问题，需要 Fakenvapi 支持
+; true 或 false - 默认参数 (auto) 为 Nvidia - false，其它 - true
+DisableFlipMetering = auto
+
+; 禁用 Streamline 插件在线更新
+; OTA 导致报错时设为 true
+; 默认参数 (auto) 为 false
+DisableOTA = auto
+
+; -------------------------------------------------------
+[Dx11withDx12]
+; -------------------------------------------------------
+
+; 在创建 DX11-on-DX12 特性时延迟部分操作以提高兼容性
+; true 或 false - 默认参数 (auto) 为 false
+UseDelayedInit = auto
+
+; 优先使用底层的 D3D11_RESOURCE_MISC_SHARED 共享资源标志
+; 性能略高，但兼容性可能稍差
+; true 或 false - 默认参数 (auto) 为 true
+DontUseNTShared = auto
+
+; -------------------------------------------------------
+[Hooks]
+; -------------------------------------------------------
+
+; 提前挂钩内核函数
+; 可能引发兼容性问题！！！
+; true 或 false - 默认参数 (auto) 为 false
+EarlyHooking = auto
+
+; 跳过本地 nvngx 文件挂钩，仅在注册表层挂钩 nvngx
+; Uniscaler + 帧生成模式所需
+; true 或 false - 默认参数 (auto) 为 false
+HookOriginalNvngxOnly = auto
+
+; 仅挂钩 ntdll.dll 函数，跳过 kernel32.dll 和 kernelbase.dll 的挂钩
+; true 或 false - 默认参数 (auto) 为 true
+UseNtdllHooks = auto
+
+; -------------------------------------------------------
+[Sharpness]
+; ---锐化---
+; 可用选项
+; RCAS - AMD 的对比度自适应锐化
+; DA - 启用基于深度的边缘检测以进行锐化。
+;      减少跨越物体边界的锐化以防止光晕和伪影。
+;      物体越远，锐化效果越强（限制在 1.0 以内）
+;      推荐用于具有复杂几何体或超分的场景。
+; DAS - 深度感知方向自适应亮度锐化器。
+;       采用与 DA 相同的深度排除逻辑，锐化更智能、伪影更少，但开销更大。
+; BABA - 移植自 BaBa_Sharpen_Neural.fx（ReShade Baba）的小型神经网络锐化。
+;        仅调整亮度，跳过锯齿边缘与火萤。强度 0.5 对应 ReShade 着色器的 Intensity 1.0。
+;        支持 Dx11、Dx12 与 Vulkan
+; OPTI - OptiSharpen，为 OptiScaler 训练的小型神经网络锐化。
+;        仅调整亮度，SDR 与 HDR 使用相同算法。强度 0.5 即训练时的强度。
+;        支持 Dx11、Dx12 与 Vulkan
+; rcas, da, das, baba 或 opti - 默认参数 (auto) 为 rcas
+Shader = auto
+
+
+; 使用固定锐化值覆盖 DLSS 锐化参数
+; true 或 false - 默认参数 (auto) 为 false
 OverrideSharpness = true
+
+; 锐化强度
+; 取值范围 0.0 至 1.0（RCAS 上限为 1.3）- 默认参数 (auto) 为 0.4
 Sharpness = 0.25
-
-[ProcessFilter]
+
+; -------------------------------------------------------
+[OutputScaling]
+; -------------------------------------------------------
+
+; 为 DX12 及 DX11-on-DX12 后端启用输出缩放选项
+; true 或 false - 默认参数 (auto) 为 false
+Enabled = auto
+
+; 输出缩放比例
+; 0.5 - 3.0 - 默认参数 (auto) 为 1.5
+Multiplier = auto
+
+; 输出缩放使用的降采样算法
+; 0 = FSR1 | 1 = Bicubic | 2 = Catmull-Rom | 3 = Lanczos2 | 4 = Lanczos3 | 5 = Kaiser2 | 6 = Kaiser3 | 7 = MAGIC
+; 0 to 7 - 默认参数 (auto) 为 0 (FSR1)
+Downscaler = auto
+
+; -------------------------------------------------------
+[CAS]
+; -------------------------------------------------------
+
+; 启用 RCAS 锐化
+; true 或 false - 默认参数 (auto) 为 false
+Enabled = auto
+
+; 启用动态锐化
+; true 或 false - 默认参数 (auto) 为 false
+MotionSharpnessEnabled = auto
+
+; 根据运动幅度增减锐化强度
+; 取值范围 -1.3 至 1.3 - 默认参数 (auto) 为 0.2
+MotionSharpness = auto
+
+; 像素移动超过此值后才应用动态锐化
+; 0.0 - 100.0 - 默认参数 (auto) 为 0.0
+MotionThreshold = auto
+
+; 像素移动超过此值时达到最大动态锐化强度
+; MotionThreshold 与此值之间的位移将按比例缩放锐化值
+; 0.0 - 100.0 - 默认参数 (auto) 为 10.0
+MotionScaleLimit = auto
+
+; 启用基于对比度的锐化
+; 在高对比度区域增强锐化效果
+; true 或 false - 默认参数 (auto) 为 false
+ContrastEnabled = auto
+
+; 基于对比度的锐化值
+; 降低高对比度区域的锐化程度
+; 与高锐化值同用时，过高的值可能导致画面异常！！！
+; 0.0 - 2.0 - 默认参数 (auto) 为 0.0
+Contrast = auto
+
+; 启用动态/深度感知锐化的调试高亮显示
+; 红色调表示锐化增强，绿色调表示锐化减弱
+; 蓝色表示深度感知锐化检测到的边缘
+; true 或 false - 默认参数 (auto) 为 false
+SharpenerDebug = auto
+
+; 控制锐化在跨越深度边缘时的衰减强度
+; 较高的值会更积极地阻挡物体边界处的锐化（减少光晕）
+; 较低的值允许更多锐化穿过边缘（更锐利但风险更高）
+; 2.0 - 600.0  - 默认参数 (auto) 为 4.0
+DADepthScale = auto
+
+; 在边缘检测前忽略微小的深度差异
+; 较高的值可减少因微小深度变化引起的噪点和闪烁
+; 较低的值保留精细细节，但可能对深度噪点产生反应
+; 0.005 - 0.03  - 默认参数 (auto) 为 0.01
+DADepthBias = auto
+
+; 将最终图像限制在 [0, 1] 范围内
+; 防止过冲伪影，如明亮的光晕或负颜色
+; LDR 管线推荐；HDR 取决于色调映射，可选项
+; true 或 false - 默认参数 (auto) 为 false
+DAClampOutput = auto
+
+; BABA 锐化器使用的神经模型
+; 0 - 模型 A，标准锐化
+; 1 - 模型 B，边缘增强
+; 0 或 1 - 默认参数 (auto) 为 0
+BabaModel = auto
+
+; BABA 对检测到的边缘的锐化适应方式
+; 负值平滑边缘，正值增强边缘，0 为均匀处理
+; -1.0 - 1.0 - 默认参数 (auto) 为 0.0
+BabaEdgeResponse = auto
+
+; BABA 锐化器的调试视图
+; 0 - 正常，1 - 仅锐化图，2 - 残差图
+; 0、1 或 2 - 默认参数 (auto) 为 0
+BabaDebugView = auto
+
+; OPTI 锐化器使用的神经模型
+; 0 - Clean
+; 1 - TAA
+; 2 - TAA Wide，采用更宽 13 抽头窗口的 TAA 模型
+; 3 - TAA Wide 12，带更大网络的 TAA Wide
+; 4 - Punch 10，更强的 TAA Wide 12，允许轻微超出局部范围
+; 5 - Punch 15，比 Punch 10 更强，超出幅度略大
+; 0 - 5 - 默认参数 (auto) 为 3
+OptiSharpenModel = auto
+
+; OPTI 锐化器的调试视图
+; 0 - 正常，1 - 锐化图，2 - 变化幅度
+; 0、1 或 2 - 默认参数 (auto) 为 0
+OptiSharpenDebugView = auto
+
+; -------------------------------------------------------
+[Magnifier]
+; ---放大镜---
+
+; 启用放大镜
+; 默认情况下，仅在菜单可见时显示并跟随光标
+; true 或 false - 默认参数 (auto) 为 false
+Enabled = auto
+
+; 放大镜半径，以屏幕高度的百分比表示
+; float - 默认参数 (auto) 为 15.0
+Size = auto
+
+; 放大镜的缩放倍率
+; 2 - 20 - 默认参数 (auto) 为 4
+ZoomFactor = auto
+
+; 放大镜黑色边框宽度，以屏幕高度的百分比表示
+; 0.0 - 2.0 - 默认参数 (auto) 为 0.3
+BorderSize = auto
+
+; 放大镜相对于光标位置的偏移量，单位为像素 px
+; -1000 - 1000 - 默认参数 (auto) 为 0
+CursorOffsetX = auto
+CursorOffsetY = auto
+
+; 放大镜的静态位置，以屏幕的百分比表示
+; 同时设置这两个值将把放大镜切换为静态模式
+; 在静态模式下，放大镜始终可见，即使菜单未打开时也是如此。
+; 0 - 100 - 默认参数 (auto) 为 none
+StaticPosX = auto
+StaticPosY = auto
+
+; -------------------------------------------------------
+[Log]
+; -------------------------------------------------------
+; 是否创建日志文件
+; true 或 false - 默认参数 (auto) 为 false
+LogToFile = auto
+
+; 日志文件详细级别
+; 0 = 追踪 | 1 = 调试 | 2 = 信息 | 3 = 警告 | 4 = 错误
+; 默认参数 (auto) 为 0 = 追踪
+LogLevel = auto
+
+; 输出日志到控制台（出于性能考虑，级别固定为 2 信息级）
+; true 或 false - 默认参数 (auto) 为 false
+LogToConsole = auto
+
+; 输出日志到 NVNGX API
+; true 或 false - 默认参数 (auto) 为 false
+LogToNGX = auto
+
+; 输出日志到调试输出
+; true 或 false - 默认参数 (auto) 为 false
+LogToDebug = auto
+
+; 打开控制台窗口查看日志
+; true 或 false - 默认参数 (auto) 为 false
+OpenConsole = auto
+
+; 设置为 false 时每次运行 OptiScaler 都会创建新的日志文件
+; true 或 false - 默认参数 (auto) 为 true
+SingleFile = auto
+
+; 自定义日志文件名
+; 也可以为日志指定路径
+; 默认参数 (auto) 为当前文件夹下的  OptiScaler.log
+LogFileName = auto
+
+; 启用异步日志记录
+; true 或 false - 默认参数 (auto) 为 false
+LogAsync = auto
+
+; 异步日志线程数
+; 1 - 8 - 默认参数 (auto) 为 4
+LogAsyncThreads = auto
+
+; 崩溃或游戏以错误码退出时，在日志旁边写入转储文件，无法写入时写到临时文件夹
+; 崩溃会先于游戏自身的处理器被捕获，自带崩溃处理的游戏可能拿到非崩溃的转储（至多 3 个）
+; true 或 false - 默认参数 (auto) 为 false
+CreateDumps = auto
+
+; -------------------------------------------------------
+[InitFlags]
+; -------------------------------------------------------
+
+; 强制在初始化标志中添加 ENABLE_AUTOEXPOSURE
+; 部分虚幻引擎游戏需要此项，可修复暗部区域色彩异常
+; true 或 false - 默认参数 (auto) 为  DLSS value
+AutoExposure = auto
+
+; 强制在初始化标志中添加 HDR_INPUT_COLOR
+; true 或 false - 默认参数 (auto) 为  DLSS 数值
+HDR = auto
+
+; 强制在初始化标志中添加 INVERTED_DEPTH
+; true 或 false - 默认参数 (auto) 为 DLSS 数值
+DepthInverted = auto
+
+; 强制在初始化标志中添加 JITTERED_MV
+; true 或 false - 默认参数 (auto) 为  DLSS 数值
+JitterCancellation = auto
+
+; 强制在初始化标志中添加 HIGH_RES_MV
+; true 或 false - 默认参数 (auto) 为  DLSS 数值
+DisplayResolution = false
+
+; 强制在初始化标志中添加 ENABLE_DYNAMIC_RESOLUTION，仅 FSR 输入会用到
+; true 或 false - 默认参数 (auto) 为游戏的 FSR 数值，其它输入为 false
+DynamicResolution = auto
+
+; 强制从初始化标志中移除 RESPONSIVE_PIXEL_MASK
+; true 或 false - 默认参数 (auto) 为 游戏未发送反应遮罩时 true，否则 false
+DisableReactiveMask = auto
+
+; -------------------------------------------------------
+[UpscaleRatio]
+; -------------------------------------------------------
+
+; 设置为 true 以启用内部分辨率覆盖
+; true 或 false - 默认参数 (auto) 为 false
+UpscaleRatioOverrideEnabled = auto
+
+; 设置强制超分比例值
+; 默认参数 (auto) 为 1.3
+UpscaleRatioOverrideValue = auto
+
+; -------------------------------------------------------
+[QualityOverrides]
+; -------------------------------------------------------
+; 设置为 true 以启用自定义画质模式覆盖
+; true 或 false - 默认参数 (auto) 为 false
+QualityRatioOverrideEnabled = auto
+
+; 为各画质模式设置自定义超分比例
+;
+; 默认参数 (auto) 值：
+; DLAA					: 1.0
+; Ultra Quality         : 1.3
+; Quality               : 1.5
+; Balanced              : 1.7
+; Performance           : 2.0
+; Ultra Performance     : 3.0
+QualityRatioDLAA = auto
+QualityRatioUltraQuality = auto
+QualityRatioQuality = auto
+QualityRatioBalanced = auto
+QualityRatioPerformance = auto
+QualityRatioUltraPerformance = auto
+
+; -------------------------------------------------------
+[DRS]
+; -------------------------------------------------------
+
+; 设置为 true 以将 DRS 最低分辨率限制在渲染分辨率
+; true 或 false - 默认参数 (auto) 为 false
+DrsMinOverrideEnabled = auto
+
+; 设置为 true 以将 DRS 最高分辨率限制在渲染分辨率
+; true 或 false - 默认参数 (auto) 为 false
+DrsMaxOverrideEnabled = auto
+
+; -------------------------------------------------------
+[HDR]
+; -------------------------------------------------------
+
+; 强制启用 HDR 色彩空间
+; true 或 false - 默认参数 (auto) 为 false
+ForceHDR = auto
+
+; 使用 HDR10
+; 使用 DXGI_FORMAT_R10G10B10A2_UNORM 代替 DXGI_FORMAT_R16G16B16A16_FLOAT
+; true 或 false - 默认参数 (auto) 为 false
+UseHDR10 = auto
+
+; 跳过 HDR 色彩空间设置
+; true 或 false - 默认参数 (auto) 为 false
+SkipColorSpace = auto
+
+; -------------------------------------------------------
+[V-Sync]
+; -------------------------------------------------------
+
+; 启用垂直同步控制
+; true 或 false - 默认参数 (auto) 为 false
+OverrideVsync = auto
+
+; 强制垂直同步开关
+; true 或 false - 默认参数 (auto) 为未选择
+ForceVsync = auto
+
+; 垂直同步间隔值
+; 0 到 3 - 默认参数 (auto) 为未选择
+SyncInterval = auto
+
+; Vulkan 呈现模式覆盖，取 VkPresentModeKHR 值，可在菜单中实时修改
+; 0 = Immediate（关闭垂直同步）、1 = Mailbox、2 = FIFO（开启垂直同步）、3 = FIFO Relaxed、
+; 1000361000 = FIFO Latest Ready - 默认参数 (auto) 为跟随游戏
+VulkanPresentMode = auto
+
+; -------------------------------------------------------
+[Anisotropy]
+; -------------------------------------------------------
+
+; 覆盖纹理的最大各向异性/各向异性过滤级别
+; 2, 4, 8, 16 - 默认参数 (auto) 为 disabled「禁用」
+AnisotropyOverride = auto
+
+; 将比较过滤器替换为各向异性过滤器
+; true 或 false - 默认参数 (auto) 为 true
+ModifyComparison = auto
+
+; 将最小/最大过滤器替换为各向异性过滤器
+; true 或 false - 默认参数 (auto) 为 true
+ModifyMinMax = auto
+
+; 跳过对点采样过滤器的覆盖
+; true 或 false - 默认参数 (auto) 为 true
+SkipPointFilter = auto
+
+; -------------------------------------------------------
+[Mipmap]
+; -------------------------------------------------------
+
+; 覆盖 Mipmap LOD 偏移值
+; -15.0 - 15.0 - 默认参数 (auto) 为 disabled「禁用」
+MipmapBiasOverride = auto
+
+; 使用固定 LOD 偏移值
+; true 或 false - 默认参数 (auto) 为 false
+MipmapBiasFixedOverride = auto
+
+; 将覆盖值用作缩放乘数
+; true 或 false - 默认参数 (auto) 为 false
+MipmapBiasScaleOverride = auto
+
+; 覆盖所有纹理的 LOD 偏移（通常仅覆盖小于 0 的值）
+; true 或 false - 默认参数 (auto) 为 false
+MipmapBiasOverrideAll = auto
+
+; -------------------------------------------------------
+[ProcessFilter]
+; -------------------------------------------------------
+
+; 仅注入指定进程（不区分大小写）
+; 示例：TargetProcessName=endfield.exe
+; 默认参数 (auto) 为 disabled「禁用」（注入所有进程）
 TargetProcessName = WorldOfWarships64.exe
+
+; 不注入指定进程（不区分大小写）
+; 进程名用竖线「|」分隔 - 默认参数 (auto) 为
+; crashpad_handler.exe 等已列于 Config.h ProcessFilter 中的进程
+ProcessExclusionList = auto
+
+; -------------------------------------------------------
+[Hotfix]
+; -------------------------------------------------------
+
+; 启用屏蔽 Steam 和 Epic 叠加层
+; 同时屏蔽 Steam Input
+; true 或 false - 默认参数 (auto) 为 false，使用 OptiFG 时为 true
+DisableOverlays = auto
+
+; 模拟 FG 交换链的可等待对象事件信号
+; true 或 false - 默认参数 (auto) 为 false
+SimulateWaitableObject = auto
+
+; OptiScaler 将延迟加载 ReShade，并优先创建 D3D12 设备
+; 此选项可防止与 Luma 及其它一些 ReShade 模组出现警告或崩溃
+; 当使用 Luma 模组时，此项将被启用
+; true 或 false - 默认参数 (auto) 为 false
+CreateD3D12DeviceForLuma = auto
+
+; OptiScaler 将尝试强制使用高性能独立显卡
+; true 或 false - 默认参数 (auto) 为 true
+PreferDedicatedGpu = auto
+
+; OptiScaler 仅报告第一块高性能独立显卡
+; true 或 false - 默认参数 (auto) 为 false
+PreferFirstDedicatedGpu = auto
+
+; 将内部分辨率的宽高对齐至此值的倍数
+; 2, 4, 8, 16... - 默认参数 (auto) 为 disabled「禁用」
+RoundInternalResolution = auto
+
+; 跳过前 n 帧的超分处理
+; n 为整数 - 默认参数 (auto) 为 disabled「禁用」
+SkipFirstFrames = auto
+
+; 超分处理后恢复上次使用的计算管线签名
+; true 或 false - 默认参数 (auto) 为 false
+RestoreComputeSignature = auto
+
+; 超分处理后恢复上次使用的图形管线签名
+; true 或 false - 默认参数 (auto) 为 false
+RestoreGraphicSignature = auto
+
+; 尝试跟踪签名变化以完全恢复
+; 对使用无绑定的游戏很有用
+; true 或 false - 默认参数 (auto) 为 false
+ExtendedStateRestore = auto
+
+; 对 RCAS、输出缩放和遮罩偏移使用预编译着色器
+; true 或 false - 默认参数 (auto) 为 true
+UsePrecompiledShaders = auto
+
+; 颜色纹理资源状态修复（针对 A 卡的彩色噪点问题，主要适用于虚幻引擎游戏）
+; AMD 虚幻引擎游戏请将 Color 设为 4 (D3D12_RESOURCE_STATE_RENDER_TARGET)
+ColorResourceBarrier = auto
+; AMD 虚幻引擎游戏请将 MotionVector 设为 8 (D3D12_RESOURCE_STATE_UNORDERED_ACCESS)
+MotionVectorResourceBarrier = auto
+DepthResourceBarrier = auto
+ColorMaskResourceBarrier = auto
+ExposureResourceBarrier = auto
+OutputResourceBarrier = auto
+
+; 默认参数 (auto) 为禁用状态校正
+; 以下设置定义各资源的初始资源状态
+; 并添加资源屏障以确保状态正确
+;
+; 常见资源屏障状态
+; ----------------------------------------------------
+; D3D12_RESOURCE_STATE_COMMON = 0,
+; D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER = 1,
+; D3D12_RESOURCE_STATE_INDEX_BUFFER	= 2,
+; D3D12_RESOURCE_STATE_RENDER_TARGET = 4,
+; D3D12_RESOURCE_STATE_UNORDERED_ACCESS	= 8,
+; D3D12_RESOURCE_STATE_DEPTH_WRITE = 16,
+; D3D12_RESOURCE_STATE_DEPTH_READ = 32,
+; D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE = 64,
+; D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE = 128,
+;------------------------------------------------------
+; 
+; 所有状态值可在此查阅
+; https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ne-d3d12-d3d12_resource_states
+
+[DlssNr]
+; --- DLSS NR 神经网络渲染 ---
+; 游戏内开关本通道的按键虚码，默认未绑定，请在叠加层的快捷键设置中绑定，不要手填
+; 默认参数 (auto) 为未绑定
+ToggleKey = auto
+
+; DLSS 5 神经网络渲染，在超分输出上合成细节，在帧生成之前
+;
+; 需要带此模型的驱动中的 nvngx_dlssnr.dll（放 OptiScaler 或游戏 exe 旁），
+; 外加本包中的 nvngx.dll_dlssnr.dll（转发器拒绝模块路径不含 "nvngx.dll" 的调用，
+; 仅为此才多出这第二个文件）
+;
+; 未公开、直接驱动，官方均不支持
+; true 或 false - 默认参数 (auto) 为 false
+Enabled = auto
+
+; 画面向模型结果靠近多少：模型的答案是完整画面（非叠加），按原图亮度重缩后混合
+; 0 = 超分原样，1 = 模型画面，大于 1 沿同方向过冲
+; 默认参数 (auto) 为 1.0
+TransferStrength = auto
+
+; 模型的色彩是否随光源一起来：0 严格保留游戏色相，仅亮度带模型的判断；
+; 1 采用模型的色彩
+; 默认参数 (auto) 为 1.0
+ColourStrength = auto
+
+; 编码映射到显示白点的线性值，归游戏曝光而非固定数字：实测某游戏帧均值 0.065 到 185 都有
+; 自动时从画面测量。此值同时影响结果与给模型输入，仅线性缓冲有效；
+; 游戏报告已做色调映射的帧会被直接跳过
+; true 或 false - 默认参数 (auto) 为 true
+; 模型输入前再乘以该倍数，即纸白控制
+; 默认参数 (auto) 为 1.0
+WhitePointScale = auto
+
+; 单像素最大增亮倍数（相对原值），压暗不限，可防止模型把光源渲染搞乱
+; 默认参数 (auto) 为 2.0
+MaxRatio = auto
+
+; 模型在多大分辨率比例下工作，画面本身从不缩小，只有模型从低分辨率计算再放大，开销随平方下降
+; 大于 1.0（DX12 与 Vulkan）即超采样：高于原生运行再平均降回
+; 默认参数 (auto) 为 1.0
+WorkingScale = auto
+
+; WorkingScale 大于 1.0（超采样）时把模型输出平均回原生的缩放器，
+; 与输出缩放的缩放器相互独立，可不同，0 FSR1, 1 Bicubic,
+; 2 CatmullRom, 3 Lanczos2, 4 Lanczos3, 5 Kaiser2, 6 Kaiser3, 7 MAGIC
+; 默认参数 (auto) 为 4 (Lanczos3)
+ScalingDownscaler = auto
+
+; 0 关闭，1 模型输入，2 模型原始输出，3 改动处放大二十倍
+; 纯灰差异图即模型在闲置
+; 默认参数 (auto) 为 0
+DebugView = auto
+
+; 通道首次运行时在 OptiScaler 旁写入 dlssnr-capture 文件夹，保存匹配的前后对比帧
+; 最多八帧，每次运行覆盖上次
+; true 或 false - 默认参数 (auto) 为 true
+AutoCapture = auto
+
+; 模型控制：预设在模型创建时 烘焙，需重启；其余实时生效
+; 预设与风格未公开，且与超分辨率/光线重建不是同一时间刻度
+; 默认参数 (auto) 为 0
+Preset = auto
+Style = auto
+
+; 默认参数 (auto) 为 1.0
+Intensity = auto
+LocalStructure = auto
+LocalTone = auto
+
+; -1 表示跟随局部结构，是模型自带默认值，而非强度为零
+; 默认参数 (auto) 为 -1.0
+SkinStructure = auto
+
+; true 或 false - 默认参数 (auto) 为 true
+AutoMask = auto
+

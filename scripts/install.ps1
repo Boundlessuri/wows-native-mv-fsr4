@@ -1,4 +1,4 @@
-param([string]$GameBin64 = '', [string]$OptiScalerDll = '', [switch]$CleanPlugins)
+﻿param([string]$GameBin64 = '', [string]$OptiScalerDll = '', [switch]$CleanPlugins)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 function Find-WoWsBin64 {
